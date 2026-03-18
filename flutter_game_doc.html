@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flutter Dodge Game — Code Documentation</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0b0c10;
+      --surface:   #13141a;
+      --border:    #1f2130;
+      --accent:    #7c5cfc;
+      --accent2:   #fc5c7d;
+      --text:      #e8e8f0;
+      --muted:     #6b6d80;
+      --code-bg:   #0d0e14;
+      --tag-game:  #7c5cfc22;
+      --tag-game-b:#7c5cfc;
+      --tag-ui:    #fc5c7d22;
+      --tag-ui-b:  #fc5c7d;
+      --tag-logic: #5cf8c022;
+      --tag-logic-b:#5cf8c0;
+      --tag-timer: #fcc85c22;
+      --tag-timer-b:#fcc85c;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      line-height: 1.7;
+      min-height: 100vh;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── LAYOUT ── */
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 28px 80px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      padding: 72px 0 56px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 56px;
+    }
+
+    .hero-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .hero-label::before {
+      content: '';
+      display: inline-block;
+      width: 28px;
+      height: 1px;
+      background: var(--accent);
+    }
+
+    .hero h1 {
+      font-size: clamp(36px, 6vw, 64px);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, #fff 0%, #a89bff 60%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 20px;
+    }
+
+    .hero-sub {
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 520px;
+      line-height: 1.8;
+    }
+
+    .hero-meta {
+      display: flex;
+      gap: 24px;
+      margin-top: 32px;
+      flex-wrap: wrap;
+    }
+    .meta-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 6px 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .meta-pill span { color: var(--text); }
+
+    /* ── TOC ── */
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 24px 28px;
+      margin-bottom: 56px;
+    }
+    .toc-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+    .toc ol {
+      list-style: none;
+      counter-reset: toc;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 40px;
+    }
+    @media (max-width: 560px) { .toc ol { grid-template-columns: 1fr; } }
+    .toc ol li { counter-increment: toc; }
+    .toc ol li a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: color 0.2s;
+    }
+    .toc ol li a::before {
+      content: counter(toc, decimal-leading-zero);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--border);
+      min-width: 20px;
+    }
+    .toc ol li a:hover { color: var(--text); }
+
+    /* ── SECTIONS ── */
+    .section {
+      margin-bottom: 64px;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--accent);
+      margin-top: 4px;
+      min-width: 28px;
+    }
+
+    .section-header h2 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      margin-left: 10px;
+      vertical-align: middle;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .tag-game   { background: var(--tag-game);  color: var(--tag-game-b);  border: 1px solid var(--tag-game-b); }
+    .tag-ui     { background: var(--tag-ui);    color: var(--tag-ui-b);    border: 1px solid var(--tag-ui-b); }
+    .tag-logic  { background: var(--tag-logic); color: var(--tag-logic-b); border: 1px solid var(--tag-logic-b); }
+    .tag-timer  { background: var(--tag-timer); color: var(--tag-timer-b); border: 1px solid var(--tag-timer-b); }
+
+    .section p { color: #b0b2c0; margin-bottom: 14px; line-height: 1.85; }
+    .section p:last-child { margin-bottom: 0; }
+
+    /* ── CODE BLOCKS ── */
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      overflow-x: auto;
+      margin: 20px 0;
+      position: relative;
+    }
+    pre::before {
+      content: attr(data-lang);
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      line-height: 1.9;
+      color: #c8cadf;
+    }
+    .kw  { color: #7c5cfc; }
+    .fn  { color: #5cf8c0; }
+    .str { color: #fcc85c; }
+    .cm  { color: #4a4d60; font-style: italic; }
+    .num { color: #fc5c7d; }
+    .tp  { color: #a89bff; }
+
+    /* ── CALLOUT ── */
+    .callout {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent2);
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin: 20px 0;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .callout-icon { font-size: 16px; margin-top: 1px; flex-shrink: 0; }
+    .callout p { margin: 0; color: #9899b0; font-size: 13.5px; }
+    .callout strong { color: var(--text); }
+
+    /* ── FLOW DIAGRAM ── */
+    .flow {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin: 24px 0;
+    }
+    .flow-step {
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+    }
+    .flow-left {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 40px;
+      flex-shrink: 0;
+    }
+    .flow-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg);
+      outline: 2px solid var(--accent);
+      flex-shrink: 0;
+      margin-top: 14px;
+    }
+    .flow-line {
+      width: 1px;
+      flex: 1;
+      background: var(--border);
+      margin: 4px auto 0;
+    }
+    .flow-step:last-child .flow-line { display: none; }
+    .flow-body {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 6px 0 6px 14px;
+    }
+    .flow-body strong { font-size: 13px; color: var(--text); display: block; margin-bottom: 4px; }
+    .flow-body span { font-size: 12.5px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+    /* ── VARIABLE TABLE ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      font-size: 13px;
+    }
+    th {
+      text-align: left;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      color: #b0b2c0;
+      vertical-align: top;
+    }
+    td:first-child {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: #5cf8c0;
+      white-space: nowrap;
+    }
+    td:nth-child(2) { color: var(--accent2); font-size: 12px; font-family: 'JetBrains Mono', monospace; }
+    tr:last-child td { border-bottom: none; }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0 0;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+    footer span { color: var(--accent); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-label">Code Documentation</div>
+    <h1>Flutter Dodge<br>Game</h1>
+    <p class="hero-sub">
+      A complete walkthrough of every class, method, variable, and game loop
+      in the Flutter Dodge Game — written in Dart using Flutter's widget framework.
+    </p>
+    <div class="hero-meta">
+      <div class="meta-pill">Language: <span>Dart</span></div>
+      <div class="meta-pill">Framework: <span>Flutter</span></div>
+      <div class="meta-pill">File: <span>main.dart</span></div>
+      <div class="meta-pill">Lines: <span>~320</span></div>
+    </div>
+  </header>
+
+  <!-- TOC -->
+  <nav class="toc">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a href="#s1">Entry Point & App Shell</a></li>
+      <li><a href="#s2">Obstacle Class</a></li>
+      <li><a href="#s3">State Variables</a></li>
+      <li><a href="#s4">Lifecycle Methods</a></li>
+      <li><a href="#s5">startGame()</a></li>
+      <li><a href="#s6">Game Loop</a></li>
+      <li><a href="#s7">Player Movement</a></li>
+      <li><a href="#s8">Obstacle Movement</a></li>
+      <li><a href="#s9">Collision Detection</a></li>
+      <li><a href="#s10">Speed Escalation</a></li>
+      <li><a href="#s11">Controls</a></li>
+      <li><a href="#s12">Rendering & Build</a></li>
+    </ol>
+  </nav>
+
+  <!-- 1 -->
+  <section class="section" id="s1">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <h2>Entry Point &amp; App Shell <span class="tag tag-game">Setup</span></h2>
+    </div>
+    <p>
+      Flutter apps start at <code>main()</code>. It calls <code>runApp()</code> with the root widget
+      <code>RunnerGame</code>, which is a <code>StatelessWidget</code> — meaning it never changes
+      after it's built.
+    </p>
+    <pre data-lang="dart"><code><span class="kw">void</span> <span class="fn">main</span>() {
+  <span class="fn">runApp</span>(<span class="kw">const</span> <span class="tp">RunnerGame</span>());
+}
+
+<span class="kw">class</span> <span class="tp">RunnerGame</span> <span class="kw">extends</span> <span class="tp">StatelessWidget</span> {
+  <span class="kw">@override</span>
+  <span class="tp">Widget</span> <span class="fn">build</span>(<span class="tp">BuildContext</span> context) {
+    <span class="kw">return const</span> <span class="tp">MaterialApp</span>(
+      debugShowCheckedModeBanner: <span class="kw">false</span>,
+      home: <span class="tp">GamePage</span>(),
+    );
+  }
+}</code></pre>
+    <p>
+      <code>MaterialApp</code> sets up routing, theming, and other app-level configurations.
+      <code>debugShowCheckedModeBanner: false</code> hides the red debug ribbon in the top corner.
+      <code>GamePage</code> is the only screen in this app.
+    </p>
+  </section>
+
+  <!-- 2 -->
+  <section class="section" id="s2">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <h2>Obstacle Class <span class="tag tag-logic">Data</span></h2>
+    </div>
+    <p>
+      This is a plain Dart class — no Flutter involved. It just holds two numbers
+      representing the position of one falling box on screen.
+    </p>
+    <pre data-lang="dart"><code><span class="kw">class</span> <span class="tp">Obstacle</span> {
+  <span class="tp">double</span> x; <span class="cm">// horizontal position, 0.0 = left edge, 1.0 = right edge</span>
+  <span class="tp">double</span> y; <span class="cm">// vertical position,   0.0 = top,       1.0 = bottom</span>
+
+  <span class="tp">Obstacle</span>(<span class="kw">this</span>.x, <span class="kw">this</span>.y);
+}</code></pre>
+    <div class="callout">
+      <div class="callout-icon">💡</div>
+      <p>
+        Positions are stored as <strong>fractions of the screen</strong> (0.0–1.0), not pixels.
+        This makes the game work on any screen size. When rendering, these fractions are multiplied
+        by the actual pixel width/height to get real coordinates.
+      </p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="section" id="s3">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <h2>State Variables <span class="tag tag-game">State</span></h2>
+    </div>
+    <p>
+      All mutable game data lives inside <code>_GamePageState</code>. Here is every variable
+      and what it does:
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Variable</th>
+          <th>Type</th>
+          <th>Purpose</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>playerX</td><td>double</td><td>Player horizontal position (0.0–1.0). Starts at 0.5 (center).</td></tr>
+        <tr><td>playerY</td><td>double</td><td>Player vertical position (0.0–1.0). Starts at 0.85 (near bottom).</td></tr>
+        <tr><td>gameStarted</td><td>bool</td><td>Whether the game is running. Controls which UI overlay is visible.</td></tr>
+        <tr><td>gameOver</td><td>bool</td><td>Whether the player has collided. Stops the loop and shows Game Over screen.</td></tr>
+        <tr><td>score</td><td>int</td><td>Increments every game loop tick while alive. Proxy for survival time.</td></tr>
+        <tr><td>obstacles</td><td>List&lt;Obstacle&gt;</td><td>All currently active falling boxes. Minimum 8 at all times.</td></tr>
+        <tr><td>gameTimer</td><td>Timer?</td><td>The main 30ms loop timer. Drives all game updates.</td></tr>
+        <tr><td>speedTimer</td><td>Timer?</td><td>Fires every 10 seconds to increase obstacle fall speed.</td></tr>
+        <tr><td>obstacleSpeed</td><td>double</td><td>How far obstacles move per tick. Starts at 0.012, caps at 0.04.</td></tr>
+        <tr><td>movingLeft/Right/Up/Down</td><td>bool</td><td>Movement flags. True while a key or button is held.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 4 -->
+  <section class="section" id="s4">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <h2>Lifecycle Methods <span class="tag tag-game">Lifecycle</span></h2>
+    </div>
+    <p>
+      Flutter calls <code>initState()</code> once when the widget is first inserted into the tree,
+      and <code>dispose()</code> when it's permanently removed.
+    </p>
+    <pre data-lang="dart"><code><span class="kw">@override</span>
+<span class="kw">void</span> <span class="fn">initState</span>() {
+  <span class="kw">super</span>.<span class="fn">initState</span>();
+  <span class="tp">Future</span>.<span class="fn">delayed</span>(<span class="tp">Duration</span>.zero, () => focusNode.<span class="fn">requestFocus</span>());
+}
+
+<span class="kw">@override</span>
+<span class="kw">void</span> <span class="fn">dispose</span>() {
+  gameTimer?.<span class="fn">cancel</span>();
+  speedTimer?.<span class="fn">cancel</span>();
+  focusNode.<span class="fn">dispose</span>();
+  <span class="kw">super</span>.<span class="fn">dispose</span>();
+}</code></pre>
+    <p>
+      The <code>Future.delayed(Duration.zero, ...)</code> trick delays the focus request by one
+      frame so the widget tree is fully built before trying to focus. Without this, requesting
+      focus immediately in <code>initState</code> can silently fail.
+    </p>
+    <p>
+      <code>dispose()</code> is critical — both timers and the <code>FocusNode</code> are
+      external resources that must be manually cleaned up, otherwise they keep running
+      after the widget is gone and cause memory leaks or crashes.
+    </p>
+  </section>
+
+  <!-- 5 -->
+  <section class="section" id="s5">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <h2>startGame() <span class="tag tag-game">Game</span></h2>
+    </div>
+    <p>
+      Resets all state, spawns the initial 8 obstacles above the screen, then
+      starts both timers.
+    </p>
+    <pre data-lang="dart"><code><span class="kw">void</span> <span class="fn">startGame</span>() {
+  <span class="fn">setState</span>(() {
+    gameStarted = <span class="kw">true</span>;  gameOver = <span class="kw">false</span>;
+    score = <span class="num">0</span>;  playerX = <span class="num">0.5</span>;  playerY = <span class="num">0.85</span>;
+    obstacles.<span class="fn">clear</span>();
+    obstacleSpeed = <span class="num">0.012</span>; <span class="cm">// reset speed</span>
+  });
+
+  <span class="cm">// Spawn 8 obstacles staggered above the screen</span>
+  <span class="kw">for</span> (<span class="tp">int</span> i = <span class="num">0</span>; i &lt; minObstacles; i++) {
+    obstacles.<span class="fn">add</span>(<span class="tp">Obstacle</span>(<span class="fn">_randomX</span>(), -<span class="num">0.1</span> - (i * <span class="num">0.15</span>)));
+  }
+
+  <span class="cm">// Speed escalation: +0.02 every 10 seconds</span>
+  speedTimer = <span class="tp">Timer</span>.<span class="fn">periodic</span>(<span class="kw">const</span> <span class="tp">Duration</span>(seconds: <span class="num">10</span>), (_) {
+    <span class="kw">if</span> (!gameOver) {
+      <span class="fn">setState</span>(() {
+        obstacleSpeed = (obstacleSpeed + <span class="num">0.02</span>).<span class="fn">clamp</span>(<span class="num">0.012</span>, <span class="num">0.04</span>);
+      });
+    }
+  });
+
+  <span class="cm">// Main game loop: fires every 30ms</span>
+  gameTimer = <span class="tp">Timer</span>.<span class="fn">periodic</span>(<span class="kw">const</span> <span class="tp">Duration</span>(milliseconds: <span class="num">30</span>), (_) { ... });
+}</code></pre>
+    <p>
+      Obstacles are spawned at <code>y = -0.1, -0.25, -0.4 ...</code> — all above the top edge.
+      This staggers their arrival so not all 8 hit the screen at the same moment.
+    </p>
+  </section>
+
+  <!-- 6 -->
+  <section class="section" id="s6">
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <h2>Game Loop <span class="tag tag-timer">Timer</span></h2>
+    </div>
+    <p>
+      The heart of the game. A <code>Timer.periodic</code> fires every <strong>30 milliseconds</strong>
+      (~33 frames per second). Every tick, four things happen in order:
+    </p>
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-left"><div class="flow-dot"></div><div class="flow-line"></div></div>
+        <div class="flow-body"><strong>_updatePlayer()</strong><span>Reads movement flags, adjusts playerX/playerY, clamps to screen bounds.</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-left"><div class="flow-dot"></div><div class="flow-line"></div></div>
+        <div class="flow-body"><strong>_updateObstacles()</strong><span>Moves all boxes down, removes off-screen ones, spawns replacements to maintain 8.</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-left"><div class="flow-dot"></div><div class="flow-line"></div></div>
+        <div class="flow-body"><strong>_checkCollisions()</strong><span>Tests player vs every obstacle. If overlap found, calls _endGame() and breaks.</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-left"><div class="flow-dot"></div></div>
+        <div class="flow-body"><strong>score++</strong><span>Increments score only if gameOver is still false after collision check.</span></div>
+      </div>
+    </div>
+    <p>
+      All four steps are wrapped in <code>setState()</code> so Flutter rebuilds the widget
+      tree and re-renders after every tick.
+    </p>
+  </section>
+
+  <!-- 7 -->
+  <section class="section" id="s7">
+    <div class="section-header">
+      <span class="section-num">07</span>
+      <h2>Player Movement <span class="tag tag-logic">Logic</span></h2>
+    </div>
+    <pre data-lang="dart"><code><span class="kw">void</span> <span class="fn">_updatePlayer</span>() {
+  <span class="kw">if</span> (movingLeft)  playerX = (playerX - moveSpeed).<span class="fn">clamp</span>(<span class="num">0.02</span>, <span class="num">0.98</span>);
+  <span class="kw">if</span> (movingRight) playerX = (playerX + moveSpeed).<span class="fn">clamp</span>(<span class="num">0.02</span>, <span class="num">0.98</span>);
+  <span class="kw">if</span> (movingUp)    playerY = (playerY - moveSpeed).<span class="fn">clamp</span>(<span class="num">0.05</span>, <span class="num">0.95</span>);
+  <span class="kw">if</span> (movingDown)  playerY = (playerY + moveSpeed).<span class="fn">clamp</span>(<span class="num">0.05</span>, <span class="num">0.95</span>);
+}</code></pre>
+    <p>
+      Each direction checks its movement flag and adjusts the position by <code>moveSpeed = 0.018</code>
+      per tick. <code>.clamp(min, max)</code> ensures the player can never leave the screen.
+      Note that y increases downward — so moving up subtracts from y.
+    </p>
+    <p>
+      Because this runs inside the 30ms game loop, holding a key produces smooth continuous
+      movement rather than a single jump.
+    </p>
+  </section>
+
+  <!-- 8 -->
+  <section class="section" id="s8">
+    <div class="section-header">
+      <span class="section-num">08</span>
+      <h2>Obstacle Movement <span class="tag tag-logic">Logic</span></h2>
+    </div>
+    <pre data-lang="dart"><code><span class="kw">void</span> <span class="fn">_updateObstacles</span>() {
+  <span class="cm">// Move all obstacles down</span>
+  <span class="kw">for</span> (<span class="kw">var</span> o <span class="kw">in</span> obstacles) { o.y += obstacleSpeed; }
+
+  <span class="cm">// Remove any that fell off the bottom</span>
+  obstacles.<span class="fn">removeWhere</span>((o) => o.y &gt; <span class="num">1.1</span>);
+
+  <span class="cm">// Refill to always have 8</span>
+  <span class="kw">while</span> (obstacles.length &lt; minObstacles) {
+    <span class="tp">double</span> topY = obstacles.<span class="fn">map</span>((o) => o.y).<span class="fn">reduce</span>(min) - <span class="num">0.12</span>;
+    obstacles.<span class="fn">add</span>(<span class="tp">Obstacle</span>(<span class="fn">_randomX</span>(), topY - random.<span class="fn">nextDouble</span>() * <span class="num">0.15</span>));
+  }
+}</code></pre>
+    <p>
+      The refill logic finds the topmost obstacle's <code>y</code> value (smallest number = closest
+      to top) and spawns above it with extra random offset. This prevents new boxes from
+      suddenly appearing on-screen and keeps a natural continuous stream flowing in.
+    </p>
+  </section>
+
+  <!-- 9 -->
+  <section class="section" id="s9">
+    <div class="section-header">
+      <span class="section-num">09</span>
+      <h2>Collision Detection <span class="tag tag-logic">Logic</span></h2>
+    </div>
+    <pre data-lang="dart"><code><span class="kw">void</span> <span class="fn">_checkCollisions</span>() {
+  <span class="kw">if</span> (gameOver) <span class="kw">return</span>; <span class="cm">// guard against double-trigger</span>
+
+  <span class="kw">for</span> (<span class="kw">var</span> o <span class="kw">in</span> obstacles) {
+    <span class="tp">double</span> dx = (playerX - o.x).<span class="fn">abs</span>();
+    <span class="tp">double</span> dy = (playerY - o.y).<span class="fn">abs</span>();
+    <span class="tp">double</span> hitThreshold = (playerSize + obstacleSize) * <span class="num">0.5</span>;
+
+    <span class="kw">if</span> (dx &lt; hitThreshold &amp;&amp; dy &lt; hitThreshold) {
+      <span class="fn">_endGame</span>();
+      <span class="kw">return</span>; <span class="cm">// stop after first hit</span>
+    }
+  }
+}</code></pre>
+    <p>
+      This is an <strong>AABB (Axis-Aligned Bounding Box)</strong> collision check. It computes
+      the absolute distance between the player and each obstacle in both axes. If both distances
+      are smaller than the combined half-sizes, the boxes overlap — that's a collision.
+    </p>
+    <div class="callout">
+      <div class="callout-icon">⚠️</div>
+      <p>
+        The <strong>hitThreshold</strong> formula <code>(playerSize + obstacleSize) * 0.5</code>
+        equals the sum of both half-sizes — the exact distance at which two rectangles just touch.
+        Anything less than this means they are overlapping.
+      </p>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="section" id="s10">
+    <div class="section-header">
+      <span class="section-num">10</span>
+      <h2>Speed Escalation <span class="tag tag-timer">Timer</span></h2>
+    </div>
+    <pre data-lang="dart"><code>speedTimer = <span class="tp">Timer</span>.<span class="fn">periodic</span>(<span class="kw">const</span> <span class="tp">Duration</span>(seconds: <span class="num">10</span>), (_) {
+  <span class="kw">if</span> (!gameOver) {
+    <span class="fn">setState</span>(() {
+      obstacleSpeed = (obstacleSpeed + <span class="num">0.02</span>).<span class="fn">clamp</span>(<span class="num">0.012</span>, <span class="num">0.04</span>);
+    });
+  }
+});</code></pre>
+    <table>
+      <thead><tr><th>Time</th><th>obstacleSpeed</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td>0s</td><td>0.012</td><td>Starting speed — comfortable pace</td></tr>
+        <tr><td>10s</td><td>0.032</td><td>+0.02 jump — noticeably faster</td></tr>
+        <tr><td>20s+</td><td>0.04</td><td>Capped — maximum speed reached</td></tr>
+      </tbody>
+    </table>
+    <p>
+      The <code>.clamp(0.012, 0.04)</code> ensures the speed never drops below the starting
+      value or exceeds the maximum, regardless of how many times the timer fires.
+      Both timers (<code>gameTimer</code> and <code>speedTimer</code>) are cancelled in
+      <code>_endGame()</code>, <code>restartGame()</code>, and <code>dispose()</code>.
+    </p>
+  </section>
+
+  <!-- 11 -->
+  <section class="section" id="s11">
+    <div class="section-header">
+      <span class="section-num">11</span>
+      <h2>Controls <span class="tag tag-ui">UI</span></h2>
+    </div>
+    <p>
+      The game supports two input methods simultaneously: <strong>keyboard arrow keys</strong>
+      and <strong>on-screen D-pad buttons</strong>. Both work the same way — they set boolean
+      flags that the game loop reads every tick.
+    </p>
+    <pre data-lang="dart"><code><span class="kw">void</span> <span class="fn">handleKey</span>(<span class="tp">KeyEvent</span> event) {
+  <span class="kw">if</span> (gameOver || !gameStarted) <span class="kw">return</span>;
+  <span class="kw">final</span> pressed  = event <span class="kw">is</span> <span class="tp">KeyDownEvent</span> || event <span class="kw">is</span> <span class="tp">KeyRepeatEvent</span>;
+  <span class="kw">final</span> released = event <span class="kw">is</span> <span class="tp">KeyUpEvent</span>;
+
+  <span class="kw">if</span> (event.logicalKey == <span class="tp">LogicalKeyboardKey</span>.arrowLeft) {
+    <span class="kw">if</span> (pressed)  movingLeft = <span class="kw">true</span>;
+    <span class="kw">if</span> (released) movingLeft = <span class="kw">false</span>;
+  }
+  <span class="cm">// ... same for other directions</span>
+}</code></pre>
+    <p>
+      Three event types are handled: <code>KeyDownEvent</code> fires once on initial press,
+      <code>KeyRepeatEvent</code> fires repeatedly while held (OS key repeat), and
+      <code>KeyUpEvent</code> fires on release. Both down and repeat set the flag to true,
+      so holding a key gives continuous smooth movement.
+    </p>
+    <p>
+      The D-pad buttons use <code>GestureDetector</code> with <code>onTapDown</code> to start
+      movement and <code>onTapUp</code> / <code>onTapCancel</code> / <code>onPanEnd</code>
+      to stop — mirroring the exact same hold-to-move behavior on touchscreen.
+    </p>
+  </section>
+
+  <!-- 12 -->
+  <section class="section" id="s12">
+    <div class="section-header">
+      <span class="section-num">12</span>
+      <h2>Rendering &amp; Build <span class="tag tag-ui">UI</span></h2>
+    </div>
+    <p>
+      The <code>build()</code> method describes what to draw. It uses a <code>LayoutBuilder</code>
+      to get actual screen pixel dimensions, then converts all fraction-based positions to pixels.
+    </p>
+    <pre data-lang="dart"><code><span class="cm">// Convert fraction → pixels for any element</span>
+left: playerX * W - (playerSize * W) / <span class="num">2</span>,
+top:  playerY * H - (playerSize * H) / <span class="num">2</span>,</code></pre>
+    <p>
+      Multiplying by <code>W</code> or <code>H</code> converts the 0–1 fraction to real pixels.
+      Subtracting half the element's size centers it on the position point (otherwise the top-left
+      corner would be at the position, not the center).
+    </p>
+    <p>
+      Everything is layered in a <code>Stack</code> in this order, back to front:
+    </p>
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-left"><div class="flow-dot"></div><div class="flow-line"></div></div>
+        <div class="flow-body"><strong>Background gradient</strong><span>Dark navy → deep purple, spans full screen.</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-left"><div class="flow-dot"></div><div class="flow-line"></div></div>
+        <div class="flow-body"><strong>4 vertical guide lines</strong><span>Subtle 1px lines at 20%, 40%, 60%, 80% width. Opacity 5%.</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-left"><div class="flow-dot"></div><div class="flow-line"></div></div>
+        <div class="flow-body"><strong>Obstacles</strong><span>All 8+ red boxes rendered at their current x/y positions.</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-left"><div class="flow-dot"></div><div class="flow-line"></div></div>
+        <div class="flow-body"><strong>Player icon</strong><span>Icons.directions_run, white, positioned at playerX/playerY.</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-left"><div class="flow-dot"></div><div class="flow-line"></div></div>
+        <div class="flow-body"><strong>Score text</strong><span>Top-left, always visible during gameplay.</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-left"><div class="flow-dot"></div><div class="flow-line"></div></div>
+        <div class="flow-body"><strong>Start / Game Over overlay</strong><span>Shown conditionally based on gameStarted and gameOver flags.</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-left"><div class="flow-dot"></div></div>
+        <div class="flow-body"><strong>D-pad controls</strong><span>Bottom-center, shown only when gameStarted &amp;&amp; !gameOver.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Flutter Dodge Game &mdash; Documentation &mdash; Generated by <span>Claude</span></p>
+  </footer>
+
+</div>
+</body>
+</html>
